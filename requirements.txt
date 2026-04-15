@@ -1,0 +1,21 @@
+# Core model + env
+# Set GROQ_API_KEY (and optional GROQ_MODEL) in your .env file.
+groq
+python-dotenv
+
+# Data modeling
+pydantic
+
+# Retrieval / vector DB
+chromadb
+
+# Web search tools
+langchain-tavily
+tavily-python
+
+# MCP server + client
+fastmcp
+starlette
+
+# Interactive notebook compatibility (used in async entrypoints)
+nest-asyncio
