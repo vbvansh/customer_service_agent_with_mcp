@@ -1,15 +1,11 @@
 {
-    "mcpServers": {
-        "memory": {
-            "command": "uv",
-            "args": [
-                "run",
-                "python",
-                "./tools/memory_mcp.py"
-            ]
-        },
-        "retrieval": {
-            "url": "http://127.0.0.1:8001/mcp"
-        }
+  "mcpServers": {
+    "memory": {
+      "command": "python",
+      "args": ["./tools/memory_mcp.py"]
+    },
+    "retrieval": {
+      "url": "http://127.0.0.1:8001/mcp"
     }
+  }
 }

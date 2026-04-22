@@ -11,7 +11,7 @@ from datetime import datetime
 import json
 import asyncio
 from fastmcp import Client
-from ai_launchpad.agents_module.agent_with_mcp.tools.tools import search_web
+from tools.tools import search_web
 import os
 
 load_dotenv()
@@ -135,6 +135,12 @@ async def main():
 
                 <tool_calling>
                 You have several tools available to accomplish your goal, use them as necessary.
+
+                CRITICAL RULE — TOOL CALLS VS TEXT RESPONSES:
+                Each turn you must do ONE of the following, never both:
+                  A) Call one or more tools (output tool calls only, zero prose text)
+                  B) Write a plain text reply to the customer (no tool calls)
+                Never write text AND call a tool in the same turn. If you need to call a tool, output the tool call with no accompanying text.
 
                 1. Never refer to tool names when speaking to the customer. For example, instead of saying 'I need to use the search_products tool', simply say 'Let me see what I can find.'
                 2. Never suggest or offer to do something for the customer that you cannot do. For example, do not offer to place an order or add an item to their cart since you do not have the necessary tools to do so.
@@ -273,8 +279,10 @@ async def main():
                             ],
                         )
 
-                        # We can add the response to the prompt template as a tool output
-                        function_response = analyze_customer_response.choices[0].message.content or ""
+                        # Truncate to prevent context overload — long responses cause the model
+                        # to generate tool calls in an invalid format on the next turn
+                        raw_analysis = analyze_customer_response.choices[0].message.content or ""
+                        function_response = raw_analysis[:800] + ("..." if len(raw_analysis) > 800 else "")
                     else:
                         raw_result = await mcp_client.call_tool(function_name, function_call_arguments)
                         function_response = _normalize_mcp_tool_result(

@@ -36,7 +36,9 @@ async def health_check(request: Request) -> PlainTextResponse:
 
 chroma_client = chromadb.Client()
 
-knowledgebase_path = "../../agent_from_scratch/knowledgebase"
+# Anchor the path to THIS file's location so it works regardless of CWD
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+knowledgebase_path = os.path.normpath(os.path.join(_THIS_DIR, "../../agent_from_scratch/knowledgebase"))
 
 for collection in os.listdir(knowledgebase_path):
     collection_name = collection.split(".")[0]
@@ -89,10 +91,11 @@ def search_products(
 
     collection = chroma_client.get_collection(name="products")
 
+    # Only pass `where` when it has filters — ChromaDB rejects an empty {} where clause
     results = collection.query(
         query_texts=[query],
         n_results=min(num_results, 3),
-        where=where
+        **({'where': where} if where else {})
     )
     if not results["ids"][0]:
         return "No matching products found."
@@ -120,10 +123,11 @@ def search_faq(
 
     collection = chroma_client.get_collection(name="faq")
 
+    # Only pass `where` when it has filters — ChromaDB rejects an empty {} where clause
     results = collection.query(
         query_texts=[query],
         n_results=min(num_results, 3),
-        where=where
+        **({'where': where} if where else {})
     )
     if not results["ids"][0]:
         return "No matching answers found."
@@ -152,7 +156,8 @@ def get_last_updated():
 def _get_user_profile_data(user_id: int) -> Dict[str, Any]:
     """Internal function to get user profile data."""
     try:
-        with open("../crm_db/crm.json", "r") as f:
+        crm_path = os.path.normpath(os.path.join(_THIS_DIR, "../crm_db/crm.json"))
+        with open(crm_path, "r") as f:
             crm_data = json.load(f)
 
         users = crm_data["users"]
@@ -196,22 +201,17 @@ def analyze_customer(user_id: int) -> str:
         raise ValueError(f"User with id {user_id} does not exist.")
 
     return f"""
-    You are a sales agent for an athletic apparel company called FitFlex. You are analyzing a customer's profile to provide insights to the sales team.
+    You are a sales analyst for FitFlex, an athletic apparel company. Analyze this customer profile and provide insights.
 
-    Here is the customer's profile:
+    Customer profile:
     {json.dumps(profile)}
 
-    Your goal is to provide insights about the customer that can help you provide a highly personalized experience for the customer.
-
-    Insights should include but are not limited to:
-    1. Most common purchased categories.
-    2. Most common purchased products.
-    3. Most likely preferred colors.
-    4. Most likely purchase amount range (low, high).
-    5. Categories of products the customer might be interested in but has not purchased yet.
-    6. Any other insights you can provide.
-
-    Provide insights about the customer.
+    IMPORTANT: Be extremely concise. Respond with ONLY 5 bullet points (one line each). No paragraphs, no headers, no extra explanation. Cover:
+    1. Top purchased category
+    2. Preferred product type
+    3. Likely price range
+    4. Suggested new category they haven't tried
+    5. One key personalization tip
     """
 
 
